@@ -90,22 +90,4 @@ Good to know:
 - **Discount code:** change `DISCOUNT_CODE` (and `DISCOUNT_RATE`, where `0.10` = 10%).
 - **Colors:** the main green is `#2e8b57` in the `<style>` section.
 
-## 🔒 Why it is not secure
 
-Everything runs in the visitor's own browser, so:
-
-- **Anyone** can open the owner page. A password written in the code would not help, because anyone can read the code with **View Page Source**.
-- Owner changes are saved only in the owner's browser. Customers on other devices never see them.
-- Customers can change prices in their own copy (with the owner page or developer tools).
-- The discount code can be read in the source code.
-- Orders are saved only in the customer's browser, so the owner never receives them.
-
-A real shop would need a **server** with a **database**, a real **owner login** checked on the server, prices and discounts **worked out on the server**, and **HTTPS**.
-
-## Known limits
-
-- Search looks at product names only, not categories.
-- There is no stock limit, so you can add any amount of a product.
-- The pickup day is a weekday name, not a date.
-- `Fruit` and `fruit` count as two different categories.
-- Keycap emoji like 1️⃣ are not accepted as product pictures, because they contain a number.
