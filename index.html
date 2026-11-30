@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Little Market</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f6f7fb;
+      color: #222;
+    }
+
+    header {
+      background: #2e8b57;
+      color: white;
+      text-align: center;
+      padding: 24px 16px;
+    }
+
+    header h1 {
+      margin: 0;
+    }
+
+    /* The bar with search, category and sort */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      max-width: 1100px;
+      margin: 24px auto 0;
+      padding: 0 16px;
+    }
+
+    .controls input,
+    .controls select {
+      font-size: 16px;
+      padding: 8px 12px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      background: white;
+    }
+
+    .controls input {
+      flex: 1;
+      min-width: 180px;
+    }
+
+    /* Products on the left, cart on the right (stacked on small screens) */
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 24px;
+      max-width: 1100px;
+      margin: 24px auto;
+      padding: 0 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 760px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* The grid that holds all product cards */
+    .products {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 16px;
+    }
+
+    /* One product card */
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .card .emoji {
+      font-size: 64px;
+    }
+
+    .card h2 {
+      font-size: 18px;
+      margin: 8px 0 4px;
+    }
+
+    .card .category {
+      color: #777;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .card .price {
+      color: #2e8b57;
+      font-weight: bold;
+      font-size: 18px;
+    }
+
+    /* Buttons */
+    button {
+      font-size: 15px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .add-btn {
+      margin-top: 10px;
+      width: 100%;
+      padding: 8px;
+      background: #2e8b57;
+      color: white;
+    }
+
+    .add-btn:hover {
+      background: #256f46;
+    }
+
+    /* Message shown when nothing matches */
+    .empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      color: #777;
+      padding: 32px 0;
+    }
+
+    /* The cart box */
+    .cart {
+      background: white;
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+      position: sticky;
+      top: 16px;
+    }
+
+    .cart h2 {
+      margin: 0 0 12px;
+    }
+
+    .cart-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px solid #eee;
+    }
+
+    .cart-item .name {
+      flex: 1;
+    }
+
+    .cart-item .line-total {
+      width: 60px;
+      text-align: right;
+      font-weight: bold;
+    }
+
+    .qty-btn {
+      width: 28px;
+      height: 28px;
+      background: #e8e8ee;
+      font-weight: bold;
+    }
+
+    .qty-btn:hover {
+      background: #d6d6de;
+    }
+
+    .qty {
+      width: 20px;
+      text-align: center;
+    }
+
+    .cart-empty {
+      color: #777;
+    }
+
+    /* Discount code */
+    .discount {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .discount input {
+      flex: 1;
+      min-width: 0;
+      font-size: 15px;
+      padding: 6px 10px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+    }
+
+    .discount button {
+      padding: 6px 12px;
+      background: #2e8b57;
+      color: white;
+    }
+
+    .discount-message {
+      font-size: 14px;
+      margin: 6px 0 0;
+      min-height: 18px;
+    }
+
+    .discount-message.ok {
+      color: #2e8b57;
+    }
+
+    .discount-message.error {
+      color: #c0392b;
+    }
+
+    /* Totals */
+    .totals {
+      margin-top: 12px;
+    }
+
+    .totals div {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+    }
+
+    .totals .grand-total {
+      font-size: 20px;
+      font-weight: bold;
+      border-top: 2px solid #222;
+      margin-top: 4px;
+      padding-top: 8px;
+    }
+
+    /* Pretend order form */
+    .order-form {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid #eee;
+    }
+
+    .order-form h3 {
+      margin: 0 0 4px;
+    }
+
+    .pretend-note {
+      font-size: 13px;
+      color: #777;
+      margin: 0 0 12px;
+    }
+
+    .order-form label {
+      display: block;
+      font-size: 14px;
+      font-weight: bold;
+      margin-top: 10px;
+    }
+
+    .order-form input,
+    .order-form select {
+      width: 100%;
+      box-sizing: border-box;
+      font-size: 15px;
+      padding: 8px 10px;
+      margin-top: 4px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      background: white;
+    }
+
+    .order-form .has-error {
+      border-color: #c0392b;
+    }
+
+    .field-error {
+      color: #c0392b;
+      font-size: 13px;
+      margin: 4px 0 0;
+      min-height: 16px;
+    }
+
+    .order-btn {
+      margin-top: 14px;
+      width: 100%;
+      padding: 10px;
+      font-size: 16px;
+      font-weight: bold;
+      background: #2e8b57;
+      color: white;
+    }
+
+    .order-btn:hover {
+      background: #256f46;
+    }
+
+    .order-success {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 8px;
+      background: #e6f4ec;
+      color: #1e5e3a;
+    }
+
+    /* Order history */
+    .history {
+      max-width: 1100px;
+      margin: 0 auto 40px;
+      padding: 0 16px;
+    }
+
+    .history-order {
+      background: white;
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .history-order .top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: bold;
+    }
+
+    .history-order .details {
+      color: #555;
+      font-size: 14px;
+      margin-top: 6px;
+    }
+
+    /* Menu in the header: Shop / Owner page */
+    .nav {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .nav a {
+      color: white;
+      text-decoration: none;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.6);
+    }
+
+    .nav a.active {
+      background: white;
+      color: #2e8b57;
+      font-weight: bold;
+    }
+
+    /* Owner page */
+    .owner {
+      max-width: 1100px;
+      margin: 24px auto 40px;
+      padding: 0 16px;
+    }
+
+    .warning {
+      background: #fff4e0;
+      border: 1px solid #f0b75a;
+      color: #6b4500;
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 24px;
+    }
+
+    .owner-grid {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 760px) {
+      .owner-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .owner-form-box {
+      background: white;
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .owner-form-box h2,
+    .owner h2 {
+      margin: 0 0 12px;
+    }
+
+    .owner-form-box label {
+      display: block;
+      font-size: 14px;
+      font-weight: bold;
+      margin-top: 10px;
+    }
+
+    .owner-form-box input {
+      width: 100%;
+      box-sizing: border-box;
+      font-size: 15px;
+      padding: 8px 10px;
+      margin-top: 4px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+    }
+
+    .owner-form-box .has-error {
+      border-color: #c0392b;
+    }
+
+    .secondary-btn {
+      margin-top: 10px;
+      width: 100%;
+      padding: 8px;
+      background: #e8e8ee;
+      color: #222;
+    }
+
+    .secondary-btn:hover {
+      background: #d6d6de;
+    }
+
+    .owner-message {
+      color: #2e8b57;
+      font-size: 14px;
+      min-height: 18px;
+      margin: 8px 0 0;
+    }
+
+    .owner-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: white;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+
+    .owner-row .emoji {
+      font-size: 28px;
+    }
+
+    .owner-row .info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .owner-row .info small {
+      color: #777;
+    }
+
+    .edit-btn,
+    .delete-btn {
+      padding: 6px 10px;
+    }
+
+    .edit-btn {
+      background: #e8e8ee;
+    }
+
+    .delete-btn {
+      background: #fbe3e1;
+      color: #a5281b;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🛒 Little Market</h1>
+    <nav class="nav">
+      <a href="#shop" id="nav-shop">🛍️ Shop</a>
+      <a href="#owner" id="nav-owner">🔧 Owner page</a>
+    </nav>
+  </header>
+
+  <!-- ===== SHOP PAGE ===== -->
+  <div id="shop-page">
+
+  <!-- Search, category filter and sort -->
+  <div class="controls">
+    <input type="text" id="search" placeholder="Search products...">
+
+    <select id="category">
+      <option value="all">All categories</option>
+      <!-- The other categories are added by JavaScript -->
+    </select>
+
+    <select id="sort">
+      <option value="none">Sort: default</option>
+      <option value="low">Price: low to high</option>
+      <option value="high">Price: high to low</option>
+    </select>
+  </div>
+
+  <div class="layout">
+    <!-- The product cards will be put inside this box -->
+    <main class="products" id="product-list"></main>
+
+    <!-- The cart -->
+    <aside class="cart">
+      <h2>🧺 Cart (<span id="cart-count">0</span>)</h2>
+      <div id="cart-items"></div>
+
+      <div class="discount">
+        <input type="text" id="discount-input" placeholder="Discount code">
+        <button id="discount-btn">Apply</button>
+      </div>
+      <p class="discount-message" id="discount-message"></p>
+
+      <div class="totals">
+        <div><span>Subtotal</span><span id="subtotal">$0.00</span></div>
+        <div id="discount-row" hidden><span>Discount (10%)</span><span id="discount-amount">-$0.00</span></div>
+        <div class="grand-total"><span>Total</span><span id="total">$0.00</span></div>
+      </div>
+
+      <!-- Pretend order form: only a nickname and a pickup day -->
+      <div class="order-form">
+        <h3>📝 Place order</h3>
+        <p class="pretend-note">This is a pretend shop. No payment and no real name needed.</p>
+
+        <label for="nickname">Nickname</label>
+        <input type="text" id="nickname" placeholder="e.g. Sunny" maxlength="20">
+        <p class="field-error" id="nickname-error"></p>
+
+        <label for="pickup-day">Pickup day</label>
+        <select id="pickup-day">
+          <option value="">Choose a day</option>
+          <option>Monday</option>
+          <option>Tuesday</option>
+          <option>Wednesday</option>
+          <option>Thursday</option>
+          <option>Friday</option>
+          <option>Saturday</option>
+          <option>Sunday</option>
+        </select>
+        <p class="field-error" id="day-error"></p>
+
+        <button class="order-btn" id="order-btn">Place order</button>
+        <p class="field-error" id="cart-error"></p>
+        <div class="order-success" id="order-success" hidden></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Order history -->
+  <section class="history">
+    <h2>📜 Order history</h2>
+    <div id="history-list"></div>
+  </section>
+
+  </div>
+  <!-- ===== END OF SHOP PAGE ===== -->
+
+  <!-- ===== OWNER PAGE ===== -->
+  <div id="owner-page" class="owner" hidden>
+    <div class="warning">
+      ⚠️ <b>Practice only: this owner page is NOT secure.</b>
+      Anyone who visits the site can open it, and the changes are saved only in this browser.
+    </div>
+
+    <div class="owner-grid">
+      <!-- Form to add or edit a product -->
+      <section class="owner-form-box">
+        <h2 id="owner-form-title">➕ Add a product</h2>
+
+        <label for="p-name">Name</label>
+        <input type="text" id="p-name" maxlength="30" placeholder="e.g. Pear">
+        <p class="field-error" id="p-name-error"></p>
+
+        <label for="p-emoji">Emoji</label>
+        <input type="text" id="p-emoji" maxlength="16" placeholder="e.g. 🍐">
+        <p class="field-error" id="p-emoji-error"></p>
+
+        <label for="p-category">Category</label>
+        <input type="text" id="p-category" list="category-list" maxlength="20" placeholder="e.g. Fruit">
+        <datalist id="category-list"></datalist>
+        <p class="field-error" id="p-category-error"></p>
+
+        <label for="p-price">Price ($)</label>
+        <input type="number" id="p-price" min="0.01" step="0.01" placeholder="e.g. 0.80">
+        <p class="field-error" id="p-price-error"></p>
+
+        <button class="order-btn" id="p-save">Add product</button>
+        <button class="secondary-btn" id="p-cancel" hidden>Cancel editing</button>
+        <p class="owner-message" id="owner-message"></p>
+      </section>
+
+      <!-- List of all products with Edit and Delete -->
+      <section>
+        <h2>📦 Products (<span id="owner-count">0</span>)</h2>
+        <div id="owner-list"></div>
+        <button class="secondary-btn" id="reset-products">Reset to the starting 10 products</button>
+      </section>
+    </div>
+  </div>
+  <!-- ===== END OF OWNER PAGE ===== -->
+
+  <script>
+    // The starting list of products. Each product has an id, a name, an emoji, a category, and a price.
+    // The id is a number that never changes, even if the owner renames the product.
+    const DEFAULT_PRODUCTS = [
+      { id: 1,  name: "Apple",   emoji: "🍎", category: "Fruit",      price: 0.50 },
+      { id: 2,  name: "Banana",  emoji: "🍌", category: "Fruit",      price: 0.30 },
+      { id: 3,  name: "Bread",   emoji: "🍞", category: "Bakery",     price: 2.00 },
+      { id: 4,  name: "Milk",    emoji: "🥛", category: "Dairy",      price: 1.20 },
+      { id: 5,  name: "Cheese",  emoji: "🧀", category: "Dairy",      price: 3.50 },
+      { id: 6,  name: "Eggs",    emoji: "🥚", category: "Dairy",      price: 2.50 },
+      { id: 7,  name: "Carrot",  emoji: "🥕", category: "Vegetables", price: 0.40 },
+      { id: 8,  name: "Tomato",  emoji: "🍅", category: "Vegetables", price: 0.60 },
+      { id: 9,  name: "Coffee",  emoji: "☕", category: "Drinks",     price: 4.00 },
+      { id: 10, name: "Cookie",  emoji: "🍪", category: "Bakery",     price: 1.00 }
+    ];
+
+    // Load the products the owner saved. If there are none, use the starting list.
+    function loadProducts() {
+      try {
+        const saved = JSON.parse(localStorage.getItem("littleMarketProducts"));
+        if (Array.isArray(saved)) {
+          return saved.filter(p =>
+            p && typeof p.id === "number" && typeof p.name === "string" &&
+            typeof p.emoji === "string" && typeof p.category === "string" &&
+            typeof p.price === "number" && p.price > 0
+          );
+        }
+      } catch (e) {}
+      return DEFAULT_PRODUCTS.map(p => ({ ...p }));   // a copy, so the defaults stay untouched
+    }
+
+    function saveProducts() {
+      try {
+        localStorage.setItem("littleMarketProducts", JSON.stringify(products));
+      } catch (e) {}
+    }
+
+    let products = loadProducts();
+
+    // The discount code and how much it takes off (0.10 = 10 percent)
+    const DISCOUNT_CODE = "SAVE10";
+    const DISCOUNT_RATE = 0.10;
+
+    // Find the elements on the page
+    const list = document.getElementById("product-list");
+    const searchInput = document.getElementById("search");
+    const categorySelect = document.getElementById("category");
+    const sortSelect = document.getElementById("sort");
+
+    const cartItemsBox = document.getElementById("cart-items");
+    const cartCount = document.getElementById("cart-count");
+    const discountInput = document.getElementById("discount-input");
+    const discountButton = document.getElementById("discount-btn");
+    const discountMessage = document.getElementById("discount-message");
+    const subtotalText = document.getElementById("subtotal");
+    const discountRow = document.getElementById("discount-row");
+    const discountAmountText = document.getElementById("discount-amount");
+    const totalText = document.getElementById("total");
+
+    // Turn a number into money text, like 2.5 -> "$2.50"
+    function money(amount) {
+      return "$" + amount.toFixed(2);
+    }
+
+    // Find a product in our list by its id
+    function findProduct(id) {
+      return products.find(p => p.id === Number(id));
+    }
+
+    // ---------- Saving in localStorage ----------
+    // The cart is saved like this: { "1": 2, "4": 1 }  (product id -> how many)
+    // try/catch is used because some browsers (like private windows) can block localStorage.
+
+    function loadCart() {
+      try {
+        const saved = JSON.parse(localStorage.getItem("littleMarketCart"));
+        if (saved && typeof saved === "object") {
+          // Only keep products that still exist in our list
+          const cart = {};
+          for (const key in saved) {
+            // Older saves used the product name, newer saves use the id
+            const product = findProduct(key) || products.find(p => p.name === key);
+            // Only accept whole numbers like 1, 2, 3 (not "2", 1.5, or -1)
+            const quantity = saved[key];
+            if (product && Number.isInteger(quantity) && quantity > 0) {
+              cart[product.id] = quantity;
+            }
+          }
+          return cart;
+        }
+      } catch (e) {}
+      return {};
+    }
+
+    function loadDiscount() {
+      try {
+        return localStorage.getItem("littleMarketDiscount") === "yes";
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function saveAll() {
+      try {
+        localStorage.setItem("littleMarketCart", JSON.stringify(cart));
+        localStorage.setItem("littleMarketDiscount", discountApplied ? "yes" : "no");
+      } catch (e) {}
+    }
+
+    let cart = loadCart();
+    let discountApplied = loadDiscount();
+
+    // ---------- Search, category and sort (from before) ----------
+
+    // Fill the category dropdown with every category from the products (no duplicates).
+    // This runs again whenever the owner changes the products.
+    function fillCategories() {
+      const chosen = categorySelect.value;
+      const categories = [...new Set(products.map(p => p.category))];
+
+      categorySelect.innerHTML = `<option value="all">All categories</option>`;
+      for (const cat of categories) {
+        const option = document.createElement("option");
+        option.value = cat;
+        option.textContent = cat;
+        categorySelect.appendChild(option);
+      }
+
+      // Keep the old choice if that category still exists
+      categorySelect.value = categories.includes(chosen) ? chosen : "all";
+    }
+    fillCategories();
+
+    // Draw the cards. This runs every time search, category or sort changes.
+    function showProducts() {
+      const searchText = searchInput.value.trim().toLowerCase();
+      const chosenCategory = categorySelect.value;
+      const sortOrder = sortSelect.value;
+
+      // 1. Keep only products that match the search AND the category
+      let result = products.filter(product => {
+        const matchesSearch = product.name.toLowerCase().includes(searchText);
+        const matchesCategory = chosenCategory === "all" || product.category === chosenCategory;
+        return matchesSearch && matchesCategory;
+      });
+
+      // 2. Sort by price (we copy the list first so the original order is kept)
+      if (sortOrder === "low") {
+        result = [...result].sort((a, b) => a.price - b.price);
+      } else if (sortOrder === "high") {
+        result = [...result].sort((a, b) => b.price - a.price);
+      }
+
+      // 3. Clear old cards and draw the new ones
+      list.innerHTML = "";
+
+      if (result.length === 0) {
+        list.innerHTML = `<p class="empty">No products found.</p>`;
+        return;
+      }
+
+      for (const product of result) {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <div class="emoji">${escapeHtml(product.emoji)}</div>
+          <h2>${escapeHtml(product.name)}</h2>
+          <div class="category">${escapeHtml(product.category)}</div>
+          <div class="price">${money(product.price)}</div>
+          <button class="add-btn" data-id="${product.id}">Add to cart</button>
+        `;
+        list.appendChild(card);
+      }
+    }
+
+    // Redraw whenever the user types or changes a dropdown
+    searchInput.addEventListener("input", showProducts);
+    categorySelect.addEventListener("change", showProducts);
+    sortSelect.addEventListener("change", showProducts);
+
+    // ---------- Cart ----------
+
+    // Add 1 of a product to the cart
+    function addToCart(id) {
+      cart[id] = (cart[id] || 0) + 1;
+
+      // The cart is not empty any more, and a new order has started,
+      // so hide the old "cart is empty" error and the old thank-you box
+      cartError.textContent = "";
+      orderSuccess.hidden = true;
+
+      updateCart();
+    }
+
+    // Remove 1 of a product. If it reaches 0, it leaves the cart.
+    function removeFromCart(id) {
+      cart[id] = cart[id] - 1;
+      if (cart[id] <= 0) {
+        delete cart[id];
+      }
+      updateCart();
+    }
+
+    // Draw the cart and the totals, then save
+    function updateCart() {
+      cartItemsBox.innerHTML = "";
+      let subtotal = 0;
+      let count = 0;
+
+      for (const id in cart) {
+        const product = findProduct(id);
+        const quantity = cart[id];
+        const lineTotal = product.price * quantity;
+        subtotal += lineTotal;
+        count += quantity;
+
+        const row = document.createElement("div");
+        row.className = "cart-item";
+        row.innerHTML = `
+          <span>${escapeHtml(product.emoji)}</span>
+          <span class="name">${escapeHtml(product.name)}</span>
+          <button class="qty-btn" data-action="minus" data-id="${id}">−</button>
+          <span class="qty">${quantity}</span>
+          <button class="qty-btn" data-action="plus" data-id="${id}">+</button>
+          <span class="line-total">${money(lineTotal)}</span>
+        `;
+        cartItemsBox.appendChild(row);
+      }
+
+      if (count === 0) {
+        cartItemsBox.innerHTML = `<p class="cart-empty">Your cart is empty.</p>`;
+      }
+
+      // Totals
+      const discount = discountApplied ? subtotal * DISCOUNT_RATE : 0;
+      const total = subtotal - discount;
+
+      cartCount.textContent = count;
+      subtotalText.textContent = money(subtotal);
+      discountRow.hidden = !discountApplied;
+      discountAmountText.textContent = "-" + money(discount);
+      totalText.textContent = money(total);
+
+      saveAll();
+    }
+
+    // "Add to cart" buttons on the cards
+    list.addEventListener("click", event => {
+      const button = event.target.closest(".add-btn");
+      if (button) {
+        addToCart(button.dataset.id);
+      }
+    });
+
+    // Plus and minus buttons in the cart
+    cartItemsBox.addEventListener("click", event => {
+      const button = event.target.closest(".qty-btn");
+      if (!button) return;
+      if (button.dataset.action === "plus") {
+        addToCart(button.dataset.id);
+      } else {
+        removeFromCart(button.dataset.id);
+      }
+    });
+
+    // ---------- Discount code ----------
+
+    function applyDiscount() {
+      const code = discountInput.value.trim().toUpperCase();
+      if (code === DISCOUNT_CODE) {
+        discountApplied = true;
+        discountMessage.textContent = "Code applied: 10% off!";
+        discountMessage.className = "discount-message ok";
+      } else {
+        discountApplied = false;
+        discountMessage.textContent = "Sorry, that code is not valid.";
+        discountMessage.className = "discount-message error";
+      }
+      updateCart();
+    }
+
+    discountButton.addEventListener("click", applyDiscount);
+    discountInput.addEventListener("keydown", event => {
+      if (event.key === "Enter") applyDiscount();
+    });
+
+    // If the discount was saved from last time, show that it is active
+    if (discountApplied) {
+      discountInput.value = DISCOUNT_CODE;
+      discountMessage.textContent = "Code applied: 10% off!";
+      discountMessage.className = "discount-message ok";
+    }
+
+    // ---------- Pretend order form ----------
+
+    const nicknameInput = document.getElementById("nickname");
+    const daySelect = document.getElementById("pickup-day");
+    const nicknameError = document.getElementById("nickname-error");
+    const dayError = document.getElementById("day-error");
+    const cartError = document.getElementById("cart-error");
+    const orderButton = document.getElementById("order-btn");
+    const orderSuccess = document.getElementById("order-success");
+    const historyList = document.getElementById("history-list");
+
+    // Make text safe to put inside HTML (so a nickname like "<b>" shows as text)
+    function escapeHtml(text) {
+      return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // Check that a saved order has everything showHistory() needs.
+    // Broken orders are skipped, so one bad order can't stop the whole page.
+    function isValidOrder(order) {
+      return order !== null && typeof order === "object" &&
+        Number.isInteger(order.number) &&
+        typeof order.nickname === "string" &&
+        typeof order.day === "string" &&
+        Number.isFinite(order.total) &&
+        typeof order.placedAt === "string" &&
+        Array.isArray(order.items) &&
+        order.items.every(item =>
+          item !== null && typeof item === "object" &&
+          typeof item.name === "string" &&
+          typeof item.emoji === "string" &&
+          Number.isInteger(item.quantity)
+        );
+    }
+
+    // Load saved order history. Returns null if nothing could be read.
+    function loadHistory() {
+      try {
+        const saved = JSON.parse(localStorage.getItem("littleMarketOrders"));
+        if (Array.isArray(saved)) return saved.filter(isValidOrder);
+      } catch (e) {}
+      return null;
+    }
+
+    function loadNextOrderNumber() {
+      try {
+        const saved = Number(localStorage.getItem("littleMarketNextOrder"));
+        if (Number.isInteger(saved) && saved > 0) return saved;
+      } catch (e) {}
+      return 1001;
+    }
+
+    // The number after the biggest order number in a list (1001 if the list is empty)
+    function numberAfter(orderList) {
+      return Math.max(1000, ...orderList.map(o => o.number)) + 1;
+    }
+
+    function saveOrders() {
+      try {
+        localStorage.setItem("littleMarketOrders", JSON.stringify(orders));
+        localStorage.setItem("littleMarketNextOrder", String(nextOrderNumber));
+      } catch (e) {}
+    }
+
+    let orders = loadHistory() || [];
+    // Never give out a number that is already in the history
+    let nextOrderNumber = Math.max(loadNextOrderNumber(), numberAfter(orders));
+
+    // Show or hide a friendly error under a field
+    function showError(field, errorBox, message) {
+      errorBox.textContent = message;
+      if (field) field.classList.toggle("has-error", message !== "");
+    }
+
+    // Check the form. Returns true if everything is OK.
+    function checkForm() {
+      let ok = true;
+      const nickname = nicknameInput.value.trim();
+
+      if (nickname === "") {
+        showError(nicknameInput, nicknameError, "Please type a nickname so we know whose order it is 🙂");
+        ok = false;
+      } else if (nickname.length < 2) {
+        showError(nicknameInput, nicknameError, "Your nickname needs at least 2 letters.");
+        ok = false;
+      } else {
+        showError(nicknameInput, nicknameError, "");
+      }
+
+      if (daySelect.value === "") {
+        showError(daySelect, dayError, "Please pick a day to collect your order.");
+        ok = false;
+      } else {
+        showError(daySelect, dayError, "");
+      }
+
+      if (Object.keys(cart).length === 0) {
+        showError(null, cartError, "Your cart is empty. Add something yummy first! 🍎");
+        ok = false;
+      } else {
+        showError(null, cartError, "");
+      }
+
+      return ok;
+    }
+
+    function placeOrder() {
+      orderSuccess.hidden = true;
+      if (!checkForm()) return;
+
+      // Work out the totals (same math as the cart)
+      const items = [];
+      let subtotal = 0;
+      for (const id in cart) {
+        const product = findProduct(id);
+        items.push({ name: product.name, emoji: product.emoji, quantity: cart[id], price: product.price });
+        subtotal += product.price * cart[id];
+      }
+      const discount = discountApplied ? subtotal * DISCOUNT_RATE : 0;
+
+      // Read the newest saved history first, in case another tab placed an order.
+      // (If storage can't be read, keep the history we already have.)
+      orders = loadHistory() || orders;
+      nextOrderNumber = Math.max(loadNextOrderNumber(), numberAfter(orders), nextOrderNumber);
+
+      const order = {
+        number: nextOrderNumber,
+        nickname: nicknameInput.value.trim(),
+        day: daySelect.value,
+        items: items,
+        total: subtotal - discount,
+        placedAt: new Date().toLocaleString()
+      };
+
+      orders.unshift(order);   // newest order goes first
+      nextOrderNumber++;
+      saveOrders();
+
+      // Say thank you
+      orderSuccess.innerHTML = `🎉 Thanks, <b>${escapeHtml(order.nickname)}</b>!<br>
+        Your order number is <b>#${order.number}</b>.<br>
+        Pick it up on <b>${order.day}</b>.`;
+      orderSuccess.hidden = false;
+
+      // Empty the cart, the discount and the form for the next order
+      cart = {};
+      discountApplied = false;
+      discountInput.value = "";
+      discountMessage.textContent = "";
+      nicknameInput.value = "";
+      daySelect.value = "";
+      updateCart();
+      showHistory();
+    }
+
+    // Draw the order history list
+    function showHistory() {
+      if (orders.length === 0) {
+        historyList.innerHTML = `<p class="cart-empty">No orders yet.</p>`;
+        return;
+      }
+
+      historyList.innerHTML = "";
+      for (const order of orders) {
+        const itemText = order.items
+          .map(item => `${escapeHtml(item.emoji)} ${escapeHtml(item.name)} × ${item.quantity}`)
+          .join(", ");
+
+        const box = document.createElement("div");
+        box.className = "history-order";
+        box.innerHTML = `
+          <div class="top">
+            <span>#${order.number} · ${escapeHtml(order.nickname)}</span>
+            <span>${money(order.total)}</span>
+          </div>
+          <div class="details">Pickup: ${escapeHtml(order.day)} · Ordered: ${escapeHtml(order.placedAt)}</div>
+          <div class="details">${itemText}</div>
+        `;
+        historyList.appendChild(box);
+      }
+    }
+
+    orderButton.addEventListener("click", placeOrder);
+
+    // Remove an error as soon as the user fixes that field
+    nicknameInput.addEventListener("input", () => showError(nicknameInput, nicknameError, ""));
+    daySelect.addEventListener("change", () => showError(daySelect, dayError, ""));
+    nicknameInput.addEventListener("keydown", event => {
+      if (event.key === "Enter") placeOrder();
+    });
+
+    // ---------- Owner page ----------
+    // ⚠️ NOT SECURE: anyone can open this page. It only changes products in THIS browser.
+
+    const shopPage = document.getElementById("shop-page");
+    const ownerPage = document.getElementById("owner-page");
+    const navShop = document.getElementById("nav-shop");
+    const navOwner = document.getElementById("nav-owner");
+
+    const formTitle = document.getElementById("owner-form-title");
+    const pName = document.getElementById("p-name");
+    const pEmoji = document.getElementById("p-emoji");
+    const pCategory = document.getElementById("p-category");
+    const pPrice = document.getElementById("p-price");
+    const pNameError = document.getElementById("p-name-error");
+    const pEmojiError = document.getElementById("p-emoji-error");
+    const pCategoryError = document.getElementById("p-category-error");
+    const pPriceError = document.getElementById("p-price-error");
+    const saveButton = document.getElementById("p-save");
+    const cancelButton = document.getElementById("p-cancel");
+    const ownerMessage = document.getElementById("owner-message");
+    const ownerList = document.getElementById("owner-list");
+    const ownerCount = document.getElementById("owner-count");
+    const categoryList = document.getElementById("category-list");
+    const resetButton = document.getElementById("reset-products");
+
+    // The id of the product being edited (null means we are adding a new one)
+    let editingId = null;
+
+    // Show the shop or the owner page, depending on the end of the address (#shop or #owner)
+    function showPage() {
+      const isOwner = location.hash === "#owner";
+      shopPage.hidden = isOwner;
+      ownerPage.hidden = !isOwner;
+      navShop.classList.toggle("active", !isOwner);
+      navOwner.classList.toggle("active", isOwner);
+    }
+    window.addEventListener("hashchange", showPage);
+
+    // Draw the list of products on the owner page
+    function showOwnerList() {
+      ownerCount.textContent = products.length;
+
+      // Suggestions for the category box
+      const categories = [...new Set(products.map(p => p.category))];
+      categoryList.innerHTML = categories.map(c => `<option value="${escapeHtml(c)}">`).join("");
+
+      if (products.length === 0) {
+        ownerList.innerHTML = `<p class="cart-empty">No products. Add one with the form!</p>`;
+        return;
+      }
+
+      ownerList.innerHTML = "";
+      for (const product of products) {
+        const row = document.createElement("div");
+        row.className = "owner-row";
+        row.innerHTML = `
+          <span class="emoji">${escapeHtml(product.emoji)}</span>
+          <div class="info">
+            <b>${escapeHtml(product.name)}</b> · ${money(product.price)}<br>
+            <small>${escapeHtml(product.category)}</small>
+          </div>
+          <button class="edit-btn" data-id="${product.id}">✏️ Edit</button>
+          <button class="delete-btn" data-id="${product.id}">🗑️ Delete</button>
+        `;
+        ownerList.appendChild(row);
+      }
+    }
+
+    // After any change: save, then redraw the shop, the cart and the owner list
+    function productsChanged() {
+      // Take deleted products out of the cart
+      for (const id in cart) {
+        if (!findProduct(id)) delete cart[id];
+      }
+      saveProducts();
+      fillCategories();
+      showProducts();
+      updateCart();
+      showOwnerList();
+    }
+
+    // Empty the form and go back to "Add" mode
+    function resetForm() {
+      editingId = null;
+      pName.value = "";
+      pEmoji.value = "";
+      pCategory.value = "";
+      pPrice.value = "";
+      for (const [field, box] of [[pName, pNameError], [pEmoji, pEmojiError], [pCategory, pCategoryError], [pPrice, pPriceError]]) {
+        showError(field, box, "");
+      }
+      formTitle.textContent = "➕ Add a product";
+      saveButton.textContent = "Add product";
+      cancelButton.hidden = true;
+    }
+
+    // True if the text has at least one emoji and no letters or numbers.
+    // \p{Extended_Pictographic} = emoji pictures, \p{Regional_Indicator} = flag letters like 🇺🇿
+    function isEmojiOnly(text) {
+      const hasEmoji = /[\p{Extended_Pictographic}\p{Regional_Indicator}]/u.test(text);
+      const hasLettersOrNumbers = /[\p{L}\p{N}]/u.test(text);
+      return hasEmoji && !hasLettersOrNumbers;
+    }
+
+    // Check the product form. Returns true if everything is OK.
+    function checkProductForm() {
+      let ok = true;
+      const name = pName.value.trim();
+      // Round to cents FIRST, so we check the same price that will be saved
+      // (before this fix, 0.001 passed the check and was then saved as 0.00)
+      const price = Math.round(Number(pPrice.value) * 100) / 100;
+
+      // Name: required, and no two products with the same name
+      const sameName = products.find(p => p.name.toLowerCase() === name.toLowerCase() && p.id !== editingId);
+      if (name === "") {
+        showError(pName, pNameError, "Please give the product a name.");
+        ok = false;
+      } else if (sameName) {
+        showError(pName, pNameError, `There is already a product called "${sameName.name}".`);
+        ok = false;
+      } else {
+        showError(pName, pNameError, "");
+      }
+
+      if (pEmoji.value.trim() === "") {
+        showError(pEmoji, pEmojiError, "Please add an emoji picture, like 🍐.");
+        ok = false;
+      } else if (!isEmojiOnly(pEmoji.value.trim())) {
+        showError(pEmoji, pEmojiError, "Please use an emoji picture only (no letters or numbers), like 🍐.");
+        ok = false;
+      } else {
+        showError(pEmoji, pEmojiError, "");
+      }
+
+      if (pCategory.value.trim() === "") {
+        showError(pCategory, pCategoryError, "Please type a category, like Fruit.");
+        ok = false;
+      } else {
+        showError(pCategory, pCategoryError, "");
+      }
+
+      if (pPrice.value === "" || !(price >= 0.01)) {
+        showError(pPrice, pPriceError, "Please type a price of at least $0.01, like 0.80.");
+        ok = false;
+      } else if (price > 1000) {
+        showError(pPrice, pPriceError, "That's a lot! Please keep the price under $1000.");
+        ok = false;
+      } else {
+        showError(pPrice, pPriceError, "");
+      }
+
+      return ok;
+    }
+
+    // Add a new product, or save changes to the one being edited
+    function saveProduct() {
+      ownerMessage.textContent = "";
+      if (!checkProductForm()) return;
+
+      const data = {
+        name: pName.value.trim(),
+        emoji: pEmoji.value.trim(),
+        category: pCategory.value.trim(),
+        price: Math.round(Number(pPrice.value) * 100) / 100   // round to cents
+      };
+
+      if (editingId === null) {
+        const newId = Math.max(0, ...products.map(p => p.id)) + 1;
+        products.push({ id: newId, ...data });
+        ownerMessage.textContent = `✅ Added ${data.name}.`;
+      } else {
+        const product = findProduct(editingId);
+        Object.assign(product, data);
+        ownerMessage.textContent = `✅ Saved changes to ${data.name}.`;
+      }
+
+      resetForm();
+      productsChanged();
+    }
+
+    // Put a product into the form so the owner can change it
+    function startEditing(id) {
+      const product = findProduct(id);
+      resetForm();
+      editingId = product.id;
+      pName.value = product.name;
+      pEmoji.value = product.emoji;
+      pCategory.value = product.category;
+      pPrice.value = product.price.toFixed(2);
+      formTitle.textContent = `✏️ Edit ${product.name}`;
+      saveButton.textContent = "Save changes";
+      cancelButton.hidden = false;
+      ownerMessage.textContent = "";
+      pName.focus();
+      formTitle.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function deleteProduct(id) {
+      const product = findProduct(id);
+      if (!confirm(`Delete ${product.name}? It will also be taken out of the cart.`)) return;
+
+      products = products.filter(p => p.id !== product.id);
+      if (editingId === product.id) resetForm();
+      ownerMessage.textContent = `🗑️ Deleted ${product.name}.`;
+      productsChanged();
+    }
+
+    // Edit and Delete buttons in the owner list
+    ownerList.addEventListener("click", event => {
+      const editButton = event.target.closest(".edit-btn");
+      const deleteButton = event.target.closest(".delete-btn");
+      if (editButton) startEditing(editButton.dataset.id);
+      if (deleteButton) deleteProduct(deleteButton.dataset.id);
+    });
+
+    saveButton.addEventListener("click", saveProduct);
+    cancelButton.addEventListener("click", () => {
+      resetForm();
+      ownerMessage.textContent = "";
+    });
+
+    // Remove an error as soon as the owner fixes that field
+    for (const [field, box] of [[pName, pNameError], [pEmoji, pEmojiError], [pCategory, pCategoryError], [pPrice, pPriceError]]) {
+      field.addEventListener("input", () => showError(field, box, ""));
+    }
+
+    // Go back to the starting 10 products
+    resetButton.addEventListener("click", () => {
+      if (!confirm("Go back to the starting 10 products? Your added and edited products will be lost.")) return;
+      products = DEFAULT_PRODUCTS.map(p => ({ ...p }));
+      resetForm();
+      ownerMessage.textContent = "↩️ Back to the starting products.";
+      productsChanged();
+    });
+
+    // ---------- Keeping open tabs in sync ----------
+    // When ANOTHER tab saves to localStorage, the browser sends this tab a "storage" event.
+    // We then load everything again, so this tab doesn't save old data over the new data.
+    window.addEventListener("storage", event => {
+      // event.key is null when all storage was cleared
+      if (event.key !== null && !event.key.startsWith("littleMarket")) return;
+
+      products = loadProducts();
+      cart = loadCart();
+      discountApplied = loadDiscount();
+      orders = loadHistory() || [];
+      nextOrderNumber = Math.max(loadNextOrderNumber(), numberAfter(orders));
+
+      // If the product we were editing was deleted in the other tab, stop editing it
+      if (editingId !== null && !findProduct(editingId)) resetForm();
+
+      // Make the discount box match
+      if (discountApplied) {
+        discountInput.value = DISCOUNT_CODE;
+        discountMessage.textContent = "Code applied: 10% off!";
+        discountMessage.className = "discount-message ok";
+      } else if (discountMessage.classList.contains("ok")) {
+        discountInput.value = "";
+        discountMessage.textContent = "";
+      }
+
+      fillCategories();
+      showProducts();
+      updateCart();
+      showHistory();
+      showOwnerList();
+    });
+
+    // Show everything when the page first loads
+    showProducts();
+    updateCart();
+    showHistory();
+    showOwnerList();
+    showPage();
+  </script>
+
+</body>
+</html>
